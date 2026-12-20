@@ -1,0 +1,42 @@
+/* Show an image glyph in the directory's existing icon column. */
+tbody a[href$=".png"] { position: relative; }
+tbody a[href$=".png"]::before {
+  content: ""; position: absolute; left: -24px; top: 1px; width: 16px; height: 15px;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 16'%3E%3Crect x='1' y='1' width='16' height='14' rx='1' fill='%23f3f7fa' stroke='%236c889a'/%3E%3Ccircle cx='6' cy='5' r='1.6' fill='%236c889a'/%3E%3Cpath d='M2 13l5-5 2 2 3-4 4 5v3H2' fill='%236c889a'/%3E%3C/svg%3E");
+}
+html:has(#png-preview[open]) { overflow: hidden; }
+#png-preview {
+  width: min(1280px, 94vw); max-width: none; max-height: 94vh; max-height: 94dvh;
+  margin: auto; padding: 0; border: 0; background: white; color: #333;
+  font: 14px/1.4 Arial, sans-serif; font-variant-numeric: tabular-nums;
+}
+#png-preview::backdrop { background: rgb(10 14 17 / 72%); }
+#png-preview header, #png-preview footer, #png-preview footer div {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+#png-preview header { padding: 4px 8px 4px 14px; background: #383838; color: white; }
+#png-title { overflow-wrap: anywhere; }
+#png-preview header button { font-size: 24px; width: 34px; flex: none; }
+#png-preview footer { padding: 8px 14px; flex-wrap: wrap; gap: 3px 16px; }
+#png-preview footer button, #png-preview [role="status"] button { color: #006eaa; }
+#png-preview footer button, #png-preview footer a { line-height: 30px; }
+#png-preview button:disabled, #png-preview [aria-disabled] { color: #888; cursor: default; text-decoration: none; }
+#png-preview .png-stage {
+  display: grid; place-items: center; background: #141414; color: #fff;
+  height: min(66vw, 76vh, 810px); height: min(66vw, 76dvh, 810px);
+}
+#png-preview .png-stage img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+#png-preview [role="status"] button { color: #9edaff; margin-left: 6px; }
+@media (max-width: 580px) {
+  #png-preview footer div { width: 100%; }
+  #png-preview header, #png-preview footer { font-size: 13px; }
+  #png-preview footer button, #png-preview footer a { line-height: 35px; }
+}
+@media (max-height: 520px) {
+  #png-preview .png-stage { height: calc(94dvh - 96px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #png-preview[open], #png-preview[open]::backdrop { animation: png-appear 150ms ease-out; }
+  #png-preview img:not([hidden]) { animation: png-appear 130ms ease-out; }
+  @keyframes png-appear { from { opacity: 0; } to { opacity: 1; } }
+}

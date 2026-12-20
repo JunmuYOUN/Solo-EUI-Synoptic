@@ -2,6 +2,17 @@
 const body = document.querySelector("tbody");
 const headings = document.querySelectorAll("th button");
 const collator = new Intl.Collator("en", {numeric:true});
+// Only load the viewer in directories that actually list PNG files.
+if (body.querySelector('a[href$=".png"]') && window.HTMLDialogElement?.prototype.showModal) {
+  const css = document.createElement("link");
+  css.rel = "stylesheet";
+  css.href = new URL("preview.css", document.currentScript.src);
+  document.head.append(css);
+  const viewer = document.createElement("script");
+  viewer.src = new URL("preview.js", document.currentScript.src);
+  document.head.append(viewer);
+}
+
 for (const button of headings) {
   const column = button.parentElement.cellIndex;
   button.addEventListener("click", () => {
