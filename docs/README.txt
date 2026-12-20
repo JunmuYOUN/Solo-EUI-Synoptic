@@ -20,8 +20,10 @@ FSI L1 timeline
 
     Monthly totals sum the daily counts for the selected mode. A zero
     means no matching observations. Blank cells fall outside the release.
-    Select a year or month to see its daily timeline. The day fraction
-    counts UTC days with at least one match within the selected period.
+    Select a month to see daily counts, then a date for hourly counts.
+    Select an hour to list its FITS links. Both groups pairs by the 174
+    timestamp in UTC. The day fraction counts UTC days with at least one
+    match within the selected period.
 
 AIA_synoptic/
     Synoptic v1.2 combines prepared AIA data with FSI-based estimates.

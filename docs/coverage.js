@@ -30,7 +30,6 @@ let drawnMode = -1;
 // Aggregate the original daily counts, never the downsampled screen pixels.
 // Missing calendar months outside release coverage stay blank.
 function collectPeriods() {
-  $("#span-dates").textContent = iso(start) + " – " + iso(last) + " UTC";
   for (let t = start; t <= last; t += DAY) {
     const date = iso(t);
     for (const key of ["all", date.slice(0, 4), date.slice(0, 7)]) {
@@ -48,15 +47,20 @@ function collectPeriods() {
       });
     }
   }
-  bands.forEach((limit, index) => {
-    const next = bands[index + 1];
+  legend($("#key"), bands);
+  legend($("#day-key"), dayBands);
+}
+
+function legend(container, levels) {
+  levels.forEach((limit, index) => {
+    const next = levels[index + 1];
     const title = next === undefined ? number(limit) + "+" :
       limit === 0 ? "0" : number(limit) + "–" + number(next - 1);
     const entry = document.createElement("span");
     const swatch = document.createElement("i");
     swatch.dataset.band = index;
     entry.append(swatch, title);
-    $("#key").append(entry);
+    container.append(entry);
   });
 }
 
@@ -83,7 +87,6 @@ function showGrid() {
   if (drawnMode !== mode) {
     drawnMode = mode;
     root.style.setProperty("--tone", colors[mode]);
-    $("#mission").textContent = describe("all");
     const headings = document.createElement("div");
     headings.className = "names";
     for (const title of ["UTC", ...monthNames, "Total"]) {
@@ -112,6 +115,7 @@ function showGrid() {
   const key = iso(day).slice(0, scale.value === "year" ? 4 : 7);
   if (scale.value !== "all") months.querySelector('[data-period="' + key + '"]').setAttribute("aria-current", "true");
   periodInfo();
+  showDays();
 }
 
 function periodInfo(button = months.querySelector("[aria-current]")) {
@@ -123,8 +127,140 @@ months.addEventListener("pointerleave", () => periodInfo());
 months.addEventListener("focusin", e => periodInfo(e.target));
 months.addEventListener("focusout", () => periodInfo());
 
+const dayBands = [0, 1, 6, 48, 120, 240];
+const hourBands = [0, 1, 3, 6, 10, 20];
+const two = n => String(n).padStart(2, "0");
+const utcHour = row => new Date(row[0].t).getUTCHours();
+let hour = null;
+
+function tile(name, total, limits, title, action, wholeCell = false) {
+  const button = document.createElement("button");
+  const heading = document.createElement("span");
+  const value = document.createElement("span");
+  heading.textContent = name;
+  if (total === null) {
+    button.disabled = true;
+    title += " · Outside release";
+  } else {
+    const colored = wholeCell ? button : value;
+    colored.dataset.band = limits.filter(min => min <= total).length - 1;
+    value.textContent = number(total);
+    title += " · " + label(total);
+    button.onclick = action;
+  }
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.append(heading, value);
+  return button;
+}
+
+function showDays() {
+  const calendar = open || scale.value === "month";
+  $("#month-panel").hidden = calendar;
+  $("#day-panel").hidden = !calendar;
+  $("#scope").textContent = calendar ? "Daily totals" : "Monthly totals";
+  const key = iso(day).slice(0, 7);
+  const period = periods.get(calendar ? key : "all");
+  const stat = period.channels[mode];
+  $("#mission").textContent = label(stat.total) + " · " + number(stat.days) + " / " + number(period.days) + " days";
+  $("#span-dates").textContent = iso(period.start) + " – " + iso(period.start + (period.days - 1) * DAY) + " UTC";
+  if (!calendar) return;
+  const first = Date.parse(key + "-01");
+  const date = new Date(first);
+  const length = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  const grid = $("#days");
+  $("#day-title").textContent = date.toLocaleString("en-US", {month:"long", year:"numeric", timeZone:"UTC"});
+  $("#day-unit").textContent = (mode ? "Frames" : "Pairs") + " / day (UTC)";
+  $("#prev-month").disabled = first <= start;
+  $("#next-month").disabled = first + length * DAY > last;
+  if (grid.dataset.month !== key || grid.dataset.channel !== keys[mode]) {
+    grid.dataset.month = key;
+    grid.dataset.channel = keys[mode];
+    const tiles = [];
+    for (const name of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]) {
+      const heading = document.createElement("span");
+      heading.textContent = name;
+      tiles.push(heading);
+    }
+    for (let d = 1; d <= length; ++d) {
+      const t = first + DAY * (d - 1);
+      const n = t < start || t > last ? null : count(t);
+      const cell = tile(String(d), n, dayBands, iso(t) + " UTC", () => {
+        selectDay(t);
+        if ($("#axis").getBoundingClientRect().top < 0) root.scrollIntoView({block: "start"});
+      }, true);
+      if (d === 1) cell.style.gridColumnStart = date.getUTCDay() + 1;
+      cell.dataset.date = iso(t);
+      tiles.push(cell);
+    }
+    grid.replaceChildren(...tiles);
+  }
+  grid.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  if (open) grid.querySelector('[data-date="' + iso(day) + '"]').setAttribute("aria-current", "date");
+  dateInfo();
+}
+
+function dateInfo(button) {
+  const selected = $("#days [aria-current]");
+  $("#date-info").textContent = selected?.title || button?.title || "Select a day for hourly counts";
+}
+
+$("#days").addEventListener("pointerover", e => dateInfo(e.target.closest("button") || undefined));
+$("#days").addEventListener("pointerleave", () => dateInfo());
+$("#days").addEventListener("focusin", e => dateInfo(e.target));
+$("#days").addEventListener("focusout", () => dateInfo());
+
+function changeMonth(offset) {
+  const d = new Date(day);
+  const month = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1);
+  const key = iso(month).slice(0, 7);
+  if (periods.has(key)) selectPeriod(key);
+}
+
+function showHours() {
+  // The first frame is 174 in Both mode, including pairs crossing UTC midnight.
+  const histogram = Array(24).fill(0);
+  for (const row of rows) ++histogram[utcHour(row)];
+  const unit = mode ? "Frames per hour (UTC)" : "Pairs per hour (174 Å UTC)";
+  $("#hour-title").textContent = iso(day) + " · " + unit + " · " + label(rows.length);
+  $("#hours").replaceChildren(...histogram.map((n, h) => {
+    const cell = tile(two(h), n, hourBands, two(h) + ":00–" + two(h) + ":59 UTC",
+      () => selectHour(hour === h ? null : h));
+    cell.dataset.hour = two(h);
+    return cell;
+  }));
+  $("#hour-panel").hidden = false;
+}
+
+function dayHash(h) {
+  return "#" + keys[mode] + "_" + iso(day).replaceAll("-", "") + (h === null ? "" : "T" + two(h));
+}
+
+function selectHour(h, updateURL = true) {
+  hour = h;
+  const filtered = hour !== null;
+  $("#hours").querySelector("[aria-current]")?.removeAttribute("aria-current");
+  if (filtered) $("#hours").children[h].setAttribute("aria-current", "true");
+  $("#all-hours").hidden = !filtered;
+  $("#details").classList.toggle("filtered", filtered);
+  let visible = 0;
+  rows.forEach((row, i) => {
+    const show = !filtered || utcHour(row) === h;
+    events.children[i + 1].hidden = !show;
+    if (show) ++visible;
+  });
+  events.hidden = !visible;
+  events.scrollTop = 0;
+  const range = filtered ? " " + two(h) + ":00–" + two(h) + ":59" : "";
+  $("#summary").textContent = iso(day) + range + " UTC · " + label(visible) + (visible ? "" : " in this selection.");
+  if (updateURL) {
+    history.replaceState(null, "", dayHash(h));
+    setActive(-1);
+  }
+}
 function selectPeriod(key, channel = mode) {
   const period = periods.get(key);
+  $("#overview").open = true;
   mode = channel;
   if (!iso(day).startsWith(key) || !count(day)) day = period.channels[mode].first ?? period.start;
   open = false;
@@ -173,6 +309,10 @@ function draw() {
   const color = colors[mode];
   if (scale.value === "day") {
     const x = row => (row[0].t - day) / DAY * width;
+    if (hour !== null) {
+      ctx.fillStyle = "#ffe4a0";
+      ctx.fillRect(hour * width / 24, 2, width / 24, 18);
+    }
     ctx.fillStyle = color;
     for (const row of rows) ctx.fillRect(Math.floor(x(row)), 2, 1.6, 18);
     if (active >= 0) {
@@ -258,9 +398,7 @@ function setActive(i) {
 }
 
 function list(target) {
-  const message = iso(day) + " UTC · " + label(rows.length);
-  $("#summary").textContent = message + (rows.length ? "" : " in this selection.");
-  if (!rows.length) return;
+  if (!rows.length) return -1;
   const head = document.createElement("div");
   const titles = mode ? [keys[mode] + " Å (UTC)", "Link"] : ["174 Å (UTC)", "304 Å (UTC)", "|Δt|", "Link"];
   for (const title of titles) {
@@ -291,14 +429,16 @@ function list(target) {
     fragment.append(entry);
   });
   events.append(fragment);
-  events.scrollTop = 0;
-  setActive(selected);
+  return selected;
 }
 
 // Only the daily counts are loaded at first. Changing days discards stale
 // month requests so fast navigation never shows another day's timestamps.
-async function render(target) {
+async function render(target, requestedHour = null) {
   const id = ++revision;
+  hour = null;
+  $("#hour-panel").hidden = true;
+  $("#details").classList.remove("filtered");
   tip.hidden = true;
   picker.value = iso(day);
   $("#prev").disabled = day <= start;
@@ -319,21 +459,24 @@ async function render(target) {
     const data = count(day) ? await dayRows(day, mode) : [];
     if (revision !== id) return;
     rows = data;
-    list(target);
+    const selected = list(target);
+    showHours();
+    selectHour(requestedHour, false);
+    setActive(selected);
   } catch (error) {
     if (revision === id) $("#summary").textContent = "Unable to load the selected day. Please retry.";
     console.error(error);
   }
 }
 
-function selectDay(date, channel = mode, target = null) {
+function selectDay(date, channel = mode, target = null, requestedHour = null) {
   day = date;
   mode = channel;
   open = true;
   scale.value = "day";
-  const hash = target || "#" + keys[mode] + "_" + iso(day).replaceAll("-", "");
+  const hash = target || dayHash(requestedHour);
   history.replaceState(null, "", hash);
-  render(hash);
+  render(hash, requestedHour);
 }
 
 async function fromLink() {
@@ -343,12 +486,12 @@ async function fromLink() {
     const key = period[2] + (period[3] ? "-" + period[3] : "");
     if (periods.has(key)) return selectPeriod(key, keys.indexOf(period[1]));
   }
-  const match = /^#(both|174|304|fsi174|fsi304)_(\d{4})(\d\d)(\d\d)(T\d{9})?(_\d{8}T\d{9})?$/.exec(hash);
+  const match = /^#(both|174|304|fsi174|fsi304)_(\d{4})(\d\d)(\d\d)(T(?:\d{9}|[01]\d|2[0-3]))?(_\d{8}T\d{9})?$/.exec(hash);
   if (!match) return reset();
   const [, name, y, m, d, time] = match;
   const date = Date.UTC(+y, +m - 1, +d);
   if (date < start || date > last || iso(date) !== y + "-" + m + "-" + d) return reset();
-  if (!name.startsWith("fsi")) return selectDay(date, keys.indexOf(name), hash);
+  if (!name.startsWith("fsi")) return selectDay(date, keys.indexOf(name), hash, time?.length === 3 ? Number(time.slice(1)) : null);
   if (!time) return selectDay(date, 0, hash);
   const id = ++revision;
   // An external FSI timestamp can name an unpaired observation, or a
@@ -391,6 +534,7 @@ canvas.addEventListener("click", e => {
   tip.hidden = true;
   if (item.date !== undefined) return selectDay(item.date);
   if (open && item.i !== undefined) {
+    if (hour !== null && utcHour(rows[item.i]) !== hour) selectHour(null);
     setActive(item.i);
     history.replaceState(null, "", events.children[item.i + 1].lastChild.hash);
   }
@@ -398,8 +542,8 @@ canvas.addEventListener("click", e => {
 modes.forEach((button, i) => button.addEventListener("click", () => {
   if (i === mode) return;
   if (!open && scale.value !== "all") return selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7), i);
+  if (open) return selectDay(day, i, null, hour);
   mode = i;
-  if (open) history.replaceState(null, "", "#" + keys[mode] + "_" + iso(day).replaceAll("-", ""));
   render();
 }));
 picker.addEventListener("change", () => {
@@ -408,16 +552,20 @@ picker.addEventListener("change", () => {
 });
 $("#prev").onclick = () => selectDay(day - DAY);
 $("#next").onclick = () => selectDay(day + DAY);
-$("#times").onclick = () => open ? reset() : selectDay(day);
-$("#close").onclick = reset;
+$("#times").onclick = () => open ? selectPeriod(iso(day).slice(0, 7)) : selectDay(day);
+$("#close").onclick = () => selectPeriod(iso(day).slice(0, 7));
+$("#prev-month").onclick = () => changeMonth(-1);
+$("#next-month").onclick = () => changeMonth(1);
+$("#all-months").onclick = () => {
+  const key = iso(day).slice(0, 7);
+  reset();
+  months.querySelector('[data-period="' + key + '"]').focus({preventScroll:true});
+};
+$("#all-hours").onclick = () => selectHour(null);
 scale.addEventListener("change", () => {
-  if (scale.value === "day" && !open) selectDay(day);
-  else if (scale.value === "all" && !open) reset();
-  else if (!open) selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7));
-  else {
-    showGrid();
-    draw();
-  }
+  if (scale.value === "day") selectDay(day);
+  else if (scale.value === "all") reset();
+  else selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7));
 });
 
 try {

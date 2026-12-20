@@ -26,12 +26,37 @@
     </div>
     <button id="times" aria-expanded="false" aria-controls="details"></button>
   </div>
+  <div id="hour-panel" class="breakdown" hidden>
+    <div class="caption">
+      <span id="hour-title"></span>
+      <button id="all-hours" hidden>All hours</button>
+    </div>
+    <div id="hours" class="cells" role="group" aria-labelledby="hour-title"></div>
+  </div>
   <details id="overview" open>
-    <summary><span>Monthly totals</span> <span id="mission"></span><span id="span-dates"></span></summary>
-    <div id="months" role="group" aria-label="Monthly counts by UTC year"></div>
-    <div class="guide">
-      <div id="key" aria-label="Monthly count scale"></div>
-      <span id="period-info"></span>
+    <summary><span id="scope">Monthly totals</span> <span id="mission"></span><span id="span-dates"></span></summary>
+    <div id="month-panel">
+      <div id="months" role="group" aria-label="Monthly counts by UTC year"></div>
+      <div class="guide">
+        <div id="key" class="legend" aria-label="Monthly count scale"></div>
+        <span id="period-info"></span>
+      </div>
+    </div>
+    <div id="day-panel" hidden>
+      <div class="calendar-nav">
+        <button id="all-months">‹ All months</button>
+        <div>
+          <button id="prev-month" aria-label="Previous month">‹</button>
+          <strong id="day-title"></strong>
+          <button id="next-month" aria-label="Next month">›</button>
+        </div>
+        <span id="day-unit"></span>
+      </div>
+      <div id="days" role="group" aria-labelledby="day-title"></div>
+      <div class="guide">
+        <div id="day-key" class="legend" aria-label="Daily count scale"></div>
+        <span id="date-info"></span>
+      </div>
     </div>
   </details>
   <div id="details" hidden>
@@ -43,4 +68,4 @@
     <small>Times link to ROB FITS · Regular L1 exposures only · Pairs use the 174 Å UTC date and may reuse frames · <a href="README.txt">Details</a></small>
   </div>
 </section>
-<script type="module" src="coverage.js?v=2"></script>
+<script type="module" src="coverage.js?v=3"></script>

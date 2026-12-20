@@ -45,7 +45,7 @@ def write_index(folder, entries, published):
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f'<title>Index of {label}</title>',
         f'<link rel="stylesheet" href="{prefix}style.css">' +
-        ('\n<link rel="stylesheet" href="coverage.css?v=2">\n<link rel="icon" href="folder.svg">' if not folder else ''),
+        ('\n<link rel="stylesheet" href="coverage.css?v=3">\n<link rel="icon" href="folder.svg">' if not folder else ''),
         f'<script defer src="{prefix}archive.js"></script></head>',
         f'<body><h1>{label}</h1><main>{strip}<table>',
         f'<thead><tr><th></th>{headings}</tr></thead><tbody>',
