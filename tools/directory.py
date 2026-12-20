@@ -106,6 +106,14 @@ def build(stats):
                 entries.append(row(name, name, size=(SITE / name).stat().st_size, description=desc))
         write_index(parent, entries, url)
 
+    # Preserve legacy FITS URLs while keeping only the two format roots on the landing page.
+    if url and (SITE / "png/catalog.json").is_file():
+        if __package__:
+            from .formats import build_formats
+        else:
+            from formats import build_formats
+        build_formats(SITE, catalog, stats, url, LABELS, row, write_index)
+
 
 if __name__ == "__main__":
     build(json.loads(Path(sys.argv[1]).read_text()))

@@ -1,0 +1,15 @@
+component,transform,vmin,vmax,colormap,subtract_reference,denominator_reference
+AIA_synoptic/094,log2(I [DN/s]),0.15,65,sdoaia94,0.15,0.1
+AIA_synoptic/131,log10(I [DN/s]),0.7,200,sdoaia131,0.7,0.7
+AIA_synoptic/171,log10(I [DN/s]),25,2000,sdoaia171,25,25
+AIA_synoptic/193,log10(I [DN/s]),20,4300,sdoaia193,20,20
+AIA_synoptic/211,log10(I [DN/s]),3,640,sdoaia211,3,3
+AIA_synoptic/304,log2(I [DN/s]),8,200,sdoaia304,10,8
+AIA_synoptic/335,log2(I [DN/s]),0.15,75,sdoaia335,0.15,0.1
+EM/0.6-1MK,log10(EM [cm^-5]),24.8,27,turbo,,
+EM/1-2MK,log10(EM [cm^-5]),25.2,27.4,turbo,,
+EM/2-4MK,log10(EM [cm^-5]),23.4,27.6,turbo,,
+EM/4-8MK,log10(EM [cm^-5]),22,27,turbo,,
+Weighted_Temperature,linear T [MK],0.9,2.9,turbo,,
+EUI/174,log10(I [DN/s]),25,2000,sdoaia171,25,25
+EUI/304,log2(I [DN/s]),8,200,sdoaia304,10,8

@@ -1,9 +1,11 @@
-const keyPattern = /^v1\.2\/(?:(?:AIA_synoptic\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|06|12|18)\.fits|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T[0-9]{9}_V[0-9]{2}\.fits)$/;
+const keyPattern = /^v1\.2\/(?:(?:AIA_synoptic\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.fits|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T(?:00|11|12|23)[0-9]{7}_V[0-9]{2}\.fits)$/;
+const pngPattern = /^v1\.2\/png\/(?:(?:AIA_synoptic\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.png|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T(?:00|11|12|23)[0-9]{7}_V[0-9]{2}\.png)$/;
 
 export default {
   async fetch(request, env) {
     const key = new URL(request.url).pathname.slice(1);
-    if (!keyPattern.test(key)) return new Response("Not found", { status: 404 });
+    const preview = pngPattern.test(key);
+    if (!preview && !keyPattern.test(key)) return new Response("Not found", { status: 404 });
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
@@ -22,8 +24,8 @@ export default {
     }
     if (!object) return new Response("Not found", {status:404});
     const headers = new Headers({
-      "Content-Type": "application/fits",
-      "Content-Disposition": 'attachment; filename="' + key.split("/").pop() + '"',
+      "Content-Type": preview ? "image/png" : "application/fits",
+      "Content-Disposition": (preview ? "inline" : "attachment") + '; filename="' + key.split("/").pop() + '"',
       "Content-Length": String(object.size),
       "ETag": object.httpEtag,
       "Last-Modified": object.uploaded.toUTCString(),
