@@ -16,7 +16,44 @@ const stamp = t => new Date(t).toISOString().replace(/[-:.Z]/g, "");
 const delta = row => (Math.abs(row[1].t - row[0].t) / 1000) + " s";
 const label = n => n.toLocaleString("en-US") + (mode ? (n === 1 ? " frame" : " frames") : (n === 1 ? " pair" : " pairs"));
 let start, last, counts, day, rows = [], mode = 0, active = -1, open = false, revision = 0;
-let pick, cached;
+let pick, cached, currentTransition, mounted = false;
+const motionOff = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Keep the current view usable while the next one loads. Only the DOM commit
+// belongs inside a transition, never an HTTP request.
+function swap(kind, change, tile) {
+  const html = document.documentElement;
+  const version = revision;
+  const commit = () => { if (revision === version) change(); };
+  if (!mounted || motionOff.matches || document.hidden) {
+    currentTransition?.skipTransition();
+    return commit();
+  }
+  if (!document.startViewTransition) {
+    commit();
+    $("#overview").animate?.([{opacity: .65}, {opacity: 1}], {duration: 170});
+    return;
+  }
+  if (tile) {
+    const box = $("#overview").getBoundingClientRect();
+    const hit = tile.getBoundingClientRect();
+    if (box.width && box.height && hit.width) {
+      html.style.setProperty("--fsi-pivot",
+        100 * (hit.x + hit.width / 2 - box.x) / box.width + "% " +
+        100 * (hit.y + hit.height / 2 - box.y) / box.height + "%");
+    }
+  }
+  html.dataset.motion = kind;
+  const next = document.startViewTransition(commit);
+  currentTransition = next;
+  next.ready.catch(() => {}); // Rapid navigation can supersede the snapshot.
+  next.finished.finally(() => {
+    if (currentTransition === next) {
+      currentTransition = null;
+      delete html.dataset.motion;
+    }
+  });
+}
 const count = t => counts[(t - start) / DAY][mode];
 
 const periods = new Map();
@@ -187,7 +224,9 @@ function showDays() {
       const n = t < start || t > last ? null : count(t);
       const cell = tile(String(d), n, dayBands, iso(t) + " UTC", () => {
         selectDay(t);
-        if ($("#axis").getBoundingClientRect().top < 0) root.scrollIntoView({block: "start"});
+        if ($("#axis").getBoundingClientRect().top < 0) {
+          root.scrollIntoView({block: "start", behavior: motionOff.matches ? "instant" : "smooth"});
+        }
       }, true);
       if (d === 1) cell.style.gridColumnStart = date.getUTCDay() + 1;
       cell.dataset.date = iso(t);
@@ -232,11 +271,21 @@ function showHours() {
   $("#hour-panel").hidden = false;
 }
 
-function dayHash(h) {
-  return "#" + keys[mode] + "_" + iso(day).replaceAll("-", "") + (h === null ? "" : "T" + two(h));
+function dayHash(h, date = day, channel = mode) {
+  return "#" + keys[channel] + "_" + iso(date).replaceAll("-", "") + (h === null ? "" : "T" + two(h));
 }
 
-function selectHour(h, updateURL = true) {
+function selectHour(h) {
+  ++revision;
+  root.removeAttribute("aria-busy");
+  swap("hour", () => {
+    setHour(h);
+    history.replaceState(null, "", dayHash(h));
+    setActive(-1);
+  });
+}
+
+function setHour(h) {
   hour = h;
   const filtered = hour !== null;
   $("#hours").querySelector("[aria-current]")?.removeAttribute("aria-current");
@@ -253,20 +302,17 @@ function selectHour(h, updateURL = true) {
   events.scrollTop = 0;
   const range = filtered ? " " + two(h) + ":00–" + two(h) + ":59" : "";
   $("#summary").textContent = iso(day) + range + " UTC · " + label(visible) + (visible ? "" : " in this selection.");
-  if (updateURL) {
-    history.replaceState(null, "", dayHash(h));
-    setActive(-1);
-  }
 }
 function selectPeriod(key, channel = mode) {
   const period = periods.get(key);
-  $("#overview").open = true;
-  mode = channel;
-  if (!iso(day).startsWith(key) || !count(day)) day = period.channels[mode].first ?? period.start;
-  open = false;
-  scale.value = key.length === 4 ? "year" : "month";
-  history.replaceState(null, "", "#" + keys[mode] + "_" + key.replace("-", ""));
-  render();
+  const date = iso(day).startsWith(key) && counts[(day - start) / DAY][channel]
+    ? day : period.channels[channel].first ?? period.start;
+  if (key.length === 7 && period.channels[channel].total) {
+    // A failed prefetch will be retried when the user selects a day.
+    monthRecords(key).catch(() => {});
+  }
+  render({date, channel, zoom: key.length === 4 ? "year" : "month",
+    target: "#" + keys[channel] + "_" + key.replace("-", "")});
 }
 async function load(path) {
   const response = await fetch("coverage/" + path + ".json");
@@ -274,12 +320,19 @@ async function load(path) {
   return response.json();
 }
 
+function monthRecords(month) {
+  if (cached?.month !== month) {
+    const data = load(month).catch(error => {
+      if (cached?.data === data) cached = null;
+      throw error;
+    });
+    cached = {month, data};
+  }
+  return cached.data;
+}
+
 async function dayRows(date, channel) {
-  const month = iso(date).slice(0, 7);
-  if (cached?.month !== month) cached = {month, data: load(month)};
-  let data;
-  try { data = (await cached.data)[iso(date)]; }
-  catch (error) { cached = null; throw error; }
+  const data = (await monthRecords(iso(date).slice(0, 7)))[iso(date)];
   const frame = (w, [ms, v]) => ({w, t: date + ms, v});
   if (channel) return data[keys[channel]].map(item => [frame(keys[channel], item)]);
   return data.both.map(([i, t, v]) => [frame("174", data["174"][i]), frame("304", [t, v])]);
@@ -386,13 +439,16 @@ function fits(frame) {
   return link;
 }
 
-function setActive(i) {
+function setActive(i, smooth = false) {
   events.querySelector("[aria-current]")?.removeAttribute("aria-current");
   active = i;
   if (active >= 0) {
     const el = events.children[i + 1];
     el.setAttribute("aria-current", "true");
-    events.scrollTop += el.getBoundingClientRect().top - events.getBoundingClientRect().top - events.clientHeight / 2;
+    events.scrollBy({
+      top: el.getBoundingClientRect().top - events.getBoundingClientRect().top - events.clientHeight / 2,
+      behavior: smooth && !motionOff.matches ? "smooth" : "instant"
+    });
   }
   draw();
 }
@@ -432,13 +488,10 @@ function list(target) {
   return selected;
 }
 
-// Only the daily counts are loaded at first. Changing days discards stale
-// month requests so fast navigation never shows another day's timestamps.
-async function render(target, requestedHour = null) {
-  const id = ++revision;
+function paint(target, requestedHour, data) {
   hour = null;
-  $("#hour-panel").hidden = true;
-  $("#details").classList.remove("filtered");
+  $("#hour-panel").hidden = !open || !data;
+  if (!open || !data) $("#details").classList.remove("filtered");
   tip.hidden = true;
   picker.value = iso(day);
   $("#prev").disabled = day <= start;
@@ -449,34 +502,56 @@ async function render(target, requestedHour = null) {
   $("#criterion").textContent = mode ? keys[mode] + " Å" : "Δt ≤ 60 s";
   modes.forEach((button, i) => button.setAttribute("aria-pressed", String(i === mode)));
   showGrid();
-  rows = [];
+  rows = data || [];
   active = -1;
   events.replaceChildren();
-  draw();
-  if (!open) return;
-  $("#summary").textContent = "Loading " + iso(day) + " UTC…";
-  try {
-    const data = count(day) ? await dayRows(day, mode) : [];
-    if (revision !== id) return;
-    rows = data;
-    const selected = list(target);
-    showHours();
-    selectHour(requestedHour, false);
-    setActive(selected);
-  } catch (error) {
-    if (revision === id) $("#summary").textContent = "Unable to load the selected day. Please retry.";
-    console.error(error);
+  if (!open || !data) {
+    if (!data) $("#summary").textContent = "Unable to load the selected day. Please retry.";
+    draw();
+    return;
   }
+  const selected = list(target);
+  showHours();
+  setHour(requestedHour);
+  setActive(selected);
+}
+
+async function render({date = day, channel = mode, zoom = "all", target = "", requestedHour = null, restoreFocus = false} = {}) {
+  const id = ++revision;
+  const key = iso(date).slice(0, 7);
+  const calendar = zoom === "month" || zoom === "day";
+  const wasCalendar = !$("#day-panel").hidden;
+  let kind = "update";
+  if (calendar !== wasCalendar) kind = calendar ? "enter" : "leave";
+  else if (calendar && key !== iso(day).slice(0, 7)) kind = date > day ? "next" : "prev";
+  const tile = kind === "enter" ? months.querySelector('[data-period="' + key + '"]') : null;
+  let data = [];
+  if (zoom === "day" && counts[(date - start) / DAY][channel]) {
+    root.setAttribute("aria-busy", "true");
+    try {
+      data = await dayRows(date, channel);
+    } catch (error) {
+      data = null;
+      console.error(error);
+    }
+  }
+  if (id !== revision) return;
+  root.removeAttribute("aria-busy");
+  swap(kind, () => {
+    day = date;
+    mode = channel;
+    open = zoom === "day";
+    scale.value = zoom;
+    if (zoom === "month" || zoom === "year") $("#overview").open = true;
+    history.replaceState(null, "", target || location.pathname + location.search);
+    paint(target, requestedHour, data);
+    if (restoreFocus) months.querySelector('[data-period="' + key + '"]').focus({preventScroll:true});
+  }, tile);
 }
 
 function selectDay(date, channel = mode, target = null, requestedHour = null) {
-  day = date;
-  mode = channel;
-  open = true;
-  scale.value = "day";
-  const hash = target || dayHash(requestedHour);
-  history.replaceState(null, "", hash);
-  render(hash, requestedHour);
+  const hash = target || dayHash(requestedHour, date, channel);
+  return render({date, channel, zoom: "day", target: hash, requestedHour});
 }
 
 async function fromLink() {
@@ -509,10 +584,7 @@ async function fromLink() {
 }
 
 function reset() {
-  open = false;
-  scale.value = "all";
-  history.replaceState(null, "", location.pathname + location.search);
-  render();
+  return render();
 }
 
 function point(e) {
@@ -534,8 +606,8 @@ canvas.addEventListener("click", e => {
   tip.hidden = true;
   if (item.date !== undefined) return selectDay(item.date);
   if (open && item.i !== undefined) {
-    if (hour !== null && utcHour(rows[item.i]) !== hour) selectHour(null);
-    setActive(item.i);
+    if (hour !== null && utcHour(rows[item.i]) !== hour) setHour(null);
+    setActive(item.i, true);
     history.replaceState(null, "", events.children[item.i + 1].lastChild.hash);
   }
 });
@@ -543,8 +615,7 @@ modes.forEach((button, i) => button.addEventListener("click", () => {
   if (i === mode) return;
   if (!open && scale.value !== "all") return selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7), i);
   if (open) return selectDay(day, i, null, hour);
-  mode = i;
-  render();
+  render({channel: i});
 }));
 picker.addEventListener("change", () => {
   if (picker.value && picker.validity.valid) selectDay(picker.valueAsNumber);
@@ -556,11 +627,12 @@ $("#times").onclick = () => open ? selectPeriod(iso(day).slice(0, 7)) : selectDa
 $("#close").onclick = () => selectPeriod(iso(day).slice(0, 7));
 $("#prev-month").onclick = () => changeMonth(-1);
 $("#next-month").onclick = () => changeMonth(1);
-$("#all-months").onclick = () => {
-  const key = iso(day).slice(0, 7);
-  reset();
-  months.querySelector('[data-period="' + key + '"]').focus({preventScroll:true});
-};
+$("#overview summary").addEventListener("click", event => {
+  event.preventDefault();
+  const panel = $("#overview");
+  swap("fold", () => { panel.open = !panel.open; });
+});
+$("#all-months").onclick = () => render({restoreFocus: true});
 $("#all-hours").onclick = () => selectHour(null);
 scale.addEventListener("change", () => {
   if (scale.value === "day") selectDay(day);
@@ -582,8 +654,9 @@ try {
     else draw();
   }).observe(canvas);
   window.addEventListener("hashchange", fromLink);
-  render();
   if (location.hash) await fromLink();
+  else await render();
+  mounted = true;
 } catch (error) {
   console.error(error);
   root.hidden = false;

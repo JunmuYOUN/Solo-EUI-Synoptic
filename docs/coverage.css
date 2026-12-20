@@ -40,6 +40,62 @@
 #fsi :is(#months, #days, .cells) button:not(:disabled):hover { outline: 1px solid #465462; outline-offset: -1px; text-decoration: none; }
 #fsi :is(#months, #days, .cells) button:is(:focus-visible, [aria-current]) { outline: 2px solid #222; outline-offset: -2px; text-decoration: none; }
 #fsi :is(#months, #days, .cells) button[aria-current] { box-shadow: inset 0 0 0 3px white; }
+/* Keep the directory and date controls steady as the calendar changes size. */
+@media (min-width: 761px) { html { scrollbar-gutter: stable; } }
+main { overflow-anchor: none; }
+#fsi[aria-busy="true"] { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion] #axis { view-transition-name: fsi-axis; }
+  :root[data-motion] #overview { view-transition-name: fsi-calendar; }
+  :root[data-motion] #hour-panel { view-transition-name: fsi-hours; }
+  :root[data-motion] #details { view-transition-name: fsi-list; }
+  :root[data-motion] #details.filtered { view-transition-name: fsi-matches; }
+  :root[data-motion] main > table { view-transition-name: fsi-files; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(*) {
+    animation-duration: 260ms;
+    animation-timing-function: cubic-bezier(.22, .73, .2, 1);
+  }
+  ::view-transition-old(*), ::view-transition-new(*) {
+    object-fit: none;
+    object-position: top left;
+    height: 100%;
+  }
+  ::view-transition-old(root), ::view-transition-old(fsi-files) { display: none; }
+  ::view-transition-new(root), ::view-transition-new(fsi-files) { animation: none; }
+  ::view-transition-group(fsi-calendar) { z-index: 1; background: white; }
+  ::view-transition-group(fsi-files) { z-index: 2; background: white; }
+  ::view-transition-group(fsi-axis) { animation-duration: 165ms; }
+  ::view-transition-old(*):only-child { animation: fsi-out 140ms ease-in both; }
+  ::view-transition-new(*):only-child { animation: fsi-in 225ms 35ms ease-out both; }
+  ::view-transition-image-pair(fsi-calendar) { overflow: clip; }
+  :root[data-motion="enter"] {
+    --fsi-from: scale(.973);
+    --fsi-to: scale(1.016);
+  }
+  :root[data-motion="leave"] {
+    --fsi-from: scale(1.016);
+    --fsi-to: scale(.973);
+  }
+  :root[data-motion="next"] { --fsi-from: translateX(22px); --fsi-to: translateX(-16px); }
+  :root[data-motion="prev"] { --fsi-from: translateX(-22px); --fsi-to: translateX(16px); }
+  :root:is([data-motion="enter"], [data-motion="leave"], [data-motion="next"], [data-motion="prev"])::view-transition-old(fsi-calendar) {
+    transform-origin: var(--fsi-pivot, center);
+    animation: fsi-out 115ms ease-in both;
+  }
+  :root:is([data-motion="enter"], [data-motion="leave"], [data-motion="next"], [data-motion="prev"])::view-transition-new(fsi-calendar) {
+    transform-origin: var(--fsi-pivot, center);
+    animation: fsi-in 200ms 60ms cubic-bezier(.22, .72, .25, 1) both;
+  }
+}
+@keyframes fsi-in {
+  from { opacity: 0; transform: var(--fsi-from, translateY(-7px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fsi-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: var(--fsi-to, translateY(-6px)); }
+}
 .breakdown { grid-column: 1/-1; min-width: 0; border-top: 1px solid #ddd; padding-top: 5px; }
 .breakdown .caption { font-size: 13px; margin-bottom: 2px; }
 .breakdown .caption span { white-space: normal; }
