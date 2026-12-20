@@ -1,0 +1,98 @@
+"""Build a static directory tree for GitHub Pages from the verified inventory."""
+from pathlib import Path
+from html import escape
+import json
+import sys
+
+SITE = Path(__file__).resolve().parents[1] / "docs"
+LABELS = {
+    "AIA_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
+    "EM": "Emission measure, 4 temperature intervals",
+    "EUI": "Solar Orbiter EUI/FSI Level 1 observations",
+    "Weighted_Temperature": "DEM-weighted temperature (MK)",
+}
+HEADINGS = ["Name", "Last modified (UTC)", "Size", "Description"]
+
+
+def size_text(n):
+    if not n:
+        return "-"
+    if n < 1024:
+        return str(n)
+    if n < 1024 ** 2:
+        return f"{n / 1024:.1f}K"
+    return f"{n / 1024 ** 2:.1f}M"
+
+
+def row(name, href, date="", size=0, description="", icon="", parent=False):
+    link = f'<a href="{escape(href)}">{escape(name)}</a>' if href else escape(name)
+    tag = "<tr data-parent>" if parent else "<tr>"
+    return (f'{tag}<td>{icon}</td><td>{link}</td><td>{date}</td>'
+            f'<td data-bytes="{size}">{size_text(size)}</td><td>{escape(description)}</td></tr>')
+
+
+def write_index(folder, entries, published):
+    directory = SITE / folder
+    directory.mkdir(exist_ok=True, parents=True)
+    prefix = "../" * len(Path(folder).parts)
+    label = "/Solo-EUI-Synoptic/" + (folder + "/" if folder else "")
+    headings = "".join(f'<th><button data-name="{h}">{h}</button></th>' for h in HEADINGS)
+    lines = [
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        f'<title>Index of {label}</title>',
+        f'<link rel="stylesheet" href="{prefix}style.css">',
+        f'<script defer src="{prefix}archive.js"></script></head>',
+        f'<body><h1>{label}</h1><main><table>',
+        f'<thead><tr><th></th>{headings}</tr></thead><tbody>',
+    ]
+    if folder:
+        lines.append(row("Parent Directory", "../", icon="↰", parent=True))
+    lines.extend(entries)
+    lines.append("</tbody></table>")
+    if not published:
+        lines.append("<p>File listing only. FITS downloads are being prepared.</p>")
+    lines.append("</main></body></html>")
+    (directory / "index.html").write_text("\n".join(lines) + "\n",encoding="utf-8",newline="\n")
+
+
+def build(stats):
+    catalog = json.loads((SITE / "catalog.json").read_text())
+    url = json.loads(Path(__file__).with_name("release.json").read_text())["downloadBase"]
+    if url and not url.startswith("https://"):
+        raise ValueError("Use an HTTPS release URL")
+    folders = {"": []}
+    latest = {}
+    for folder, files in catalog.items():
+        listing = []
+        for filename, size, _ in files:
+            key = folder + "/" + filename
+            length, timestamp = stats[key]
+            if length != size:
+                raise ValueError(key)
+            listing.append(row(filename, url + "/" + key if url else None, timestamp, size))
+            latest[folder] = max(latest.get(folder, ""), timestamp)
+        write_index(folder, listing, url)
+        if "/" in folder:
+            parent, child = folder.split("/")
+            desc = {"AIA_synoptic": "Synoptic EUV", "EUI": "FSI observations", "EM": "Emission measure"}[parent]
+            if parent != "EM":
+                desc += f", {int(child)} Å"
+            folders.setdefault(parent, []).append((child, desc))
+            latest[parent] = max(latest.get(parent, ""), latest[folder])
+    folders[""] = list(LABELS.items())
+    for parent, children in folders.items():
+        prefix = "../" if parent else ""
+        icon = f'<img src="{prefix}folder.svg" width="18" height="16" alt="">'
+        entries = []
+        for name, desc in children:
+            folder = (parent + "/" if parent else "") + name
+            entries.append(row(name + "/", name + "/", latest[folder], description=desc, icon=icon))
+        if not parent:
+            for name, desc in [("README.txt", "Data description"), ("catalog.json", "File list and SHA-256 checksums")]:
+                entries.append(row(name, name, size=(SITE / name).stat().st_size, description=desc))
+        write_index(parent, entries, url)
+
+
+if __name__ == "__main__":
+    build(json.loads(Path(sys.argv[1]).read_text()))

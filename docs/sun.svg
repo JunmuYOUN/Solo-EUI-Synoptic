@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
-<circle fill="#ffb844" cx="20" cy="20" r="11"/>
-<g stroke="#ffb844" stroke-width="2.25" stroke-linecap="round">
-<path id="rays" d="M20 2v4m0 28v4M2 20h4m28 0h4"/>
-<use href="#rays" transform="rotate(30 20 20)"/>
-<use href="#rays" transform="rotate(60 20 20)"/>
-</g></svg>
