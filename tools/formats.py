@@ -76,7 +76,9 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
             resources.append(("scales.csv", "Fixed display ranges for each component"))
         resources.extend([("catalog.json", "File list and SHA-256 checksums"), ("files.txt", f"Direct {kind.upper()} URLs")])
         for filename, desc in resources:
-            entries.append(row(filename, filename, size=(root / filename).stat().st_size, description=desc))
+            # GitHub Pages serves the LF-normalized Git blobs.
+            size = len((root / filename).read_bytes().replace(b"\r\n", b"\n"))
+            entries.append(row(filename, filename, size=size, description=desc))
         write_index(kind, entries, True)
         label = "FITS data" if kind == "fits" else "Fixed-scale PNG previews"
         top.append(folder_row("", kind, max(latest.values()), f"{label} · {len(links):,} files"))
