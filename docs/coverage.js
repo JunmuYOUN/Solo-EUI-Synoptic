@@ -1,4 +1,4 @@
-// One time axis for the ROB L1 inventory, independent of the synoptic archive.
+// The ROB L1 inventory is independent of the synoptic archive.
 const root = document.querySelector("#fsi");
 const $ = selector => root.querySelector(selector);
 const canvas = $("canvas");
@@ -19,6 +19,119 @@ let start, last, counts, day, rows = [], mode = 0, active = -1, open = false, re
 let pick, cached;
 const count = t => counts[(t - start) / DAY][mode];
 
+const periods = new Map();
+const months = $("#months");
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const bands = [0, 1, 100, 1000, 3000, 6000];
+const number = n => n.toLocaleString("en-US");
+const colors = ["#096597", "#80590a", "#a13f2e"];
+let drawnMode = -1;
+
+// Aggregate the original daily counts, never the downsampled screen pixels.
+// Missing calendar months outside release coverage stay blank.
+function collectPeriods() {
+  $("#span-dates").textContent = iso(start) + " – " + iso(last) + " UTC";
+  for (let t = start; t <= last; t += DAY) {
+    const date = iso(t);
+    for (const key of ["all", date.slice(0, 4), date.slice(0, 7)]) {
+      if (!periods.has(key)) {
+        periods.set(key, {start: t, days: 0, channels: keys.map(() => ({total: 0, days: 0, first: null}))});
+      }
+      const period = periods.get(key);
+      period.days++;
+      counts[(t - start) / DAY].forEach((value, i) => {
+        if (!value) return;
+        const stat = period.channels[i];
+        stat.total += value;
+        stat.days++;
+        stat.first ??= t;
+      });
+    }
+  }
+  bands.forEach((limit, index) => {
+    const next = bands[index + 1];
+    const title = next === undefined ? number(limit) + "+" :
+      limit === 0 ? "0" : number(limit) + "–" + number(next - 1);
+    const entry = document.createElement("span");
+    const swatch = document.createElement("i");
+    swatch.dataset.band = index;
+    entry.append(swatch, title);
+    $("#key").append(entry);
+  });
+}
+
+function describe(key) {
+  const period = periods.get(key);
+  const stat = period.channels[mode];
+  const when = key === "all" ? "" : key + " · ";
+  return when + label(stat.total) + " · " + number(stat.days) + " / " + number(period.days) + " days";
+}
+
+function periodButton(key, isYear) {
+  const button = document.createElement("button");
+  const stat = periods.get(key).channels[mode];
+  button.className = isYear ? "year" : "amount";
+  button.dataset.period = key;
+  button.setAttribute("aria-label", describe(key));
+  if (!isYear) button.dataset.band = bands.filter(n => n <= stat.total).length - 1;
+  button.textContent = isYear ? key : number(stat.total);
+  button.onclick = () => selectPeriod(key);
+  return button;
+}
+
+function showGrid() {
+  if (drawnMode !== mode) {
+    drawnMode = mode;
+    root.style.setProperty("--tone", colors[mode]);
+    $("#mission").textContent = describe("all");
+    const headings = document.createElement("div");
+    headings.className = "names";
+    for (const title of ["UTC", ...monthNames, "Total"]) {
+      const node = document.createElement("span");
+      node.textContent = title;
+      headings.append(node);
+    }
+    months.replaceChildren(headings);
+    const years = [...periods.keys()].filter(key => key.length === 4);
+    months.style.setProperty("--years", years.length);
+    for (const year of years) {
+      const row = document.createElement("div");
+      row.append(periodButton(year, true));
+      for (let m = 1; m <= 12; ++m) {
+        const key = year + "-" + String(m).padStart(2, "0");
+        row.append(periods.has(key) ? periodButton(key, false) : document.createElement("span"));
+      }
+      const total = document.createElement("span");
+      total.className = "total";
+      total.textContent = number(periods.get(year).channels[mode].total);
+      row.append(total);
+      months.append(row);
+    }
+  }
+  months.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  const key = iso(day).slice(0, scale.value === "year" ? 4 : 7);
+  if (scale.value !== "all") months.querySelector('[data-period="' + key + '"]').setAttribute("aria-current", "true");
+  periodInfo();
+}
+
+function periodInfo(button = months.querySelector("[aria-current]")) {
+  $("#period-info").textContent = button ? describe(button.dataset.period) : "Select a year or month to zoom in";
+}
+
+months.addEventListener("pointerover", e => periodInfo(e.target.closest("button") || undefined));
+months.addEventListener("pointerleave", () => periodInfo());
+months.addEventListener("focusin", e => periodInfo(e.target));
+months.addEventListener("focusout", () => periodInfo());
+
+function selectPeriod(key, channel = mode) {
+  const period = periods.get(key);
+  mode = channel;
+  if (!iso(day).startsWith(key) || !count(day)) day = period.channels[mode].first ?? period.start;
+  open = false;
+  scale.value = key.length === 4 ? "year" : "month";
+  history.replaceState(null, "", "#" + keys[mode] + "_" + key.replace("-", ""));
+  render();
+}
 async function load(path) {
   const response = await fetch("coverage/" + path + ".json");
   if (!response.ok) throw new Error("Unavailable observation list");
@@ -57,7 +170,7 @@ function draw() {
     ctx.fillText(text, left, 36);
     labelEdge = left + ctx.measureText(text).width + 6;
   }
-  const color = ["#146c97", "#92701b", "#af4333"][mode];
+  const color = colors[mode];
   if (scale.value === "day") {
     const x = row => (row[0].t - day) / DAY * width;
     ctx.fillStyle = color;
@@ -195,6 +308,7 @@ async function render(target) {
   $("#details").hidden = !open;
   $("#criterion").textContent = mode ? keys[mode] + " Å" : "Δt ≤ 60 s";
   modes.forEach((button, i) => button.setAttribute("aria-pressed", String(i === mode)));
+  showGrid();
   rows = [];
   active = -1;
   events.replaceChildren();
@@ -224,6 +338,11 @@ function selectDay(date, channel = mode, target = null) {
 
 async function fromLink() {
   const hash = location.hash;
+  const period = /^#(both|174|304)_(\d{4})(\d{2})?$/.exec(hash);
+  if (period) {
+    const key = period[2] + (period[3] ? "-" + period[3] : "");
+    if (periods.has(key)) return selectPeriod(key, keys.indexOf(period[1]));
+  }
   const match = /^#(both|174|304|fsi174|fsi304)_(\d{4})(\d\d)(\d\d)(T\d{9})?(_\d{8}T\d{9})?$/.exec(hash);
   if (!match) return reset();
   const [, name, y, m, d, time] = match;
@@ -278,6 +397,7 @@ canvas.addEventListener("click", e => {
 });
 modes.forEach((button, i) => button.addEventListener("click", () => {
   if (i === mode) return;
+  if (!open && scale.value !== "all") return selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7), i);
   mode = i;
   if (open) history.replaceState(null, "", "#" + keys[mode] + "_" + iso(day).replaceAll("-", ""));
   render();
@@ -292,7 +412,12 @@ $("#times").onclick = () => open ? reset() : selectDay(day);
 $("#close").onclick = reset;
 scale.addEventListener("change", () => {
   if (scale.value === "day" && !open) selectDay(day);
-  else draw();
+  else if (scale.value === "all" && !open) reset();
+  else if (!open) selectPeriod(iso(day).slice(0, scale.value === "year" ? 4 : 7));
+  else {
+    showGrid();
+    draw();
+  }
 });
 
 try {
@@ -300,6 +425,7 @@ try {
   counts = data.counts;
   start = Date.parse(data.start);
   day = last = start + (counts.length - 1) * DAY;
+  collectPeriods();
   picker.min = iso(start);
   picker.max = iso(last);
   root.hidden = false;

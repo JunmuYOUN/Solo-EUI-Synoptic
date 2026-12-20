@@ -18,6 +18,11 @@ FSI L1 timeline
     A frame may appear in multiple pairs. Single channels include all
     regular exposures, including frames without a match.
 
+    Monthly totals sum the daily counts for the selected mode. A zero
+    means no matching observations. Blank cells fall outside the release.
+    Select a year or month to see its daily timeline. The day fraction
+    counts UTC days with at least one match within the selected period.
+
 AIA_synoptic/
     Synoptic v1.2 combines prepared AIA data with FSI-based estimates.
     The FSI view uses calibrated 174 and 304 Angstrom images for the 171

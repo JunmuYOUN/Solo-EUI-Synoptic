@@ -26,6 +26,14 @@
     </div>
     <button id="times" aria-expanded="false" aria-controls="details"></button>
   </div>
+  <details id="overview" open>
+    <summary><span>Monthly totals</span> <span id="mission"></span><span id="span-dates"></span></summary>
+    <div id="months" role="group" aria-label="Monthly counts by UTC year"></div>
+    <div class="guide">
+      <div id="key" aria-label="Monthly count scale"></div>
+      <span id="period-info"></span>
+    </div>
+  </details>
   <div id="details" hidden>
     <div class="caption">
       <span id="summary" aria-live="polite"></span>
@@ -35,4 +43,4 @@
     <small>Times link to ROB FITS · Regular L1 exposures only · Pairs use the 174 Å UTC date and may reuse frames · <a href="README.txt">Details</a></small>
   </div>
 </section>
-<script type="module" src="coverage.js"></script>
+<script type="module" src="coverage.js?v=2"></script>
