@@ -1,0 +1,38 @@
+<section id="fsi" aria-label="FSI Level 1 observations" hidden>
+  <div class="controls">
+    <a href="https://data.observatory.be/science/solo/eui/releases/202606_release_7.0/files_L1.txt" title="ROB release 7.0 · files_L1.txt">FSI L1</a>
+    <div class="modes" role="group" aria-label="Wavelength in angstroms">
+      <button aria-pressed="true" title="174 and 304 Å within 60 seconds">Both</button>
+      <button aria-pressed="false" title="All 174 Å exposures">174</button>
+      <button aria-pressed="false" title="All 304 Å exposures">304</button>
+    </div>
+    <span id="criterion">Δt ≤ 60 s</span>
+  </div>
+  <div id="axis">
+    <canvas aria-label="FSI observation timeline. Choose a date using the date field or click the timeline."></canvas>
+    <output id="hover" hidden></output>
+  </div>
+  <div class="controls dates">
+    <select aria-label="Timeline scale">
+      <option value="all">All years</option>
+      <option value="year">Year</option>
+      <option value="month">Month</option>
+      <option value="day">Day</option>
+    </select>
+    <div class="picker">
+      <button id="prev" aria-label="Previous UTC day">‹</button>
+      <input aria-label="Observation date (UTC)" type="date">
+      <button id="next" aria-label="Next UTC day">›</button>
+    </div>
+    <button id="times" aria-expanded="false" aria-controls="details"></button>
+  </div>
+  <div id="details" hidden>
+    <div class="caption">
+      <span id="summary" aria-live="polite"></span>
+      <button id="close">Close</button>
+    </div>
+    <div id="events" tabindex="0" role="region" aria-label="UTC times with original FITS download links"></div>
+    <small>Times link to ROB FITS · Regular L1 exposures only · Pairs use the 174 Å UTC date and may reuse frames · <a href="README.txt">Details</a></small>
+  </div>
+</section>
+<script type="module" src="coverage.js"></script>

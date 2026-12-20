@@ -36,14 +36,18 @@ def write_index(folder, entries, published):
     directory.mkdir(exist_ok=True, parents=True)
     prefix = "../" * len(Path(folder).parts)
     label = "/Solo-EUI-Synoptic/" + (folder + "/" if folder else "")
+    strip = ""
+    if not folder:
+        strip = "\n" + Path(__file__).with_name("coverage.html").read_text(encoding="utf-8")
     headings = "".join(f'<th><button data-name="{h}">{h}</button></th>' for h in HEADINGS)
     lines = [
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f'<title>Index of {label}</title>',
-        f'<link rel="stylesheet" href="{prefix}style.css">',
+        f'<link rel="stylesheet" href="{prefix}style.css">' +
+        ('\n<link rel="stylesheet" href="coverage.css">\n<link rel="icon" href="folder.svg">' if not folder else ''),
         f'<script defer src="{prefix}archive.js"></script></head>',
-        f'<body><h1>{label}</h1><main><table>',
+        f'<body><h1>{label}</h1><main>{strip}<table>',
         f'<thead><tr><th></th>{headings}</tr></thead><tbody>',
     ]
     if folder:
@@ -63,6 +67,7 @@ def build(stats):
         raise ValueError("Use an HTTPS release URL")
     folders = {"": []}
     latest = {}
+    links = []
     for folder, files in catalog.items():
         listing = []
         for filename, size, _ in files:
@@ -70,7 +75,10 @@ def build(stats):
             length, timestamp = stats[key]
             if length != size:
                 raise ValueError(key)
-            listing.append(row(filename, url + "/" + key if url else None, timestamp, size))
+            href = url + "/" + key if url else None
+            if href:
+                links.append(href)
+            listing.append(row(filename, href, timestamp, size))
             latest[folder] = max(latest.get(folder, ""), timestamp)
         write_index(folder, listing, url)
         if "/" in folder:
@@ -81,6 +89,8 @@ def build(stats):
             folders.setdefault(parent, []).append((child, desc))
             latest[parent] = max(latest.get(parent, ""), latest[folder])
     folders[""] = list(LABELS.items())
+    if url:
+        (SITE / "files.txt").write_text("\n".join(links) + "\n", encoding="utf-8", newline="\n")
     for parent, children in folders.items():
         prefix = "../" if parent else ""
         icon = f'<img src="{prefix}folder.svg" width="18" height="16" alt="">'
@@ -89,7 +99,10 @@ def build(stats):
             folder = (parent + "/" if parent else "") + name
             entries.append(row(name + "/", name + "/", latest[folder], description=desc, icon=icon))
         if not parent:
-            for name, desc in [("README.txt", "Data description"), ("catalog.json", "File list and SHA-256 checksums")]:
+            resources = [("README.txt", "Data description"), ("catalog.json", "File list and SHA-256 checksums")]
+            if url:
+                resources.append(("files.txt", "Direct FITS download URLs"))
+            for name, desc in resources:
                 entries.append(row(name, name, size=(SITE / name).stat().st_size, description=desc))
         write_index(parent, entries, url)
 

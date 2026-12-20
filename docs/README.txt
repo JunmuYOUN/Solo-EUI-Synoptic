@@ -7,6 +7,17 @@ EUI/
     Source and release notes
     https://data.observatory.be/science/solo/eui/releases/202606_release_7.0/
 
+FSI L1 timeline
+    The top strip covers the full ROB release 7.0 files_L1.txt inventory
+    of regular, unflagged fsi174-image and fsi304-image exposures. Short,
+    occulter, dark, LED and movement-flagged files are excluded. The
+    times link directly to the original FITS at ROB. This coverage is
+    independent of the smaller EUI/ and synoptic selections below.
+    Both lists every combination whose filename UTC times differ by
+    at most 60.000 s, assigned to the 174 date even across midnight.
+    A frame may appear in multiple pairs. Single channels include all
+    regular exposures, including frames without a match.
+
 AIA_synoptic/
     Synoptic v1.2 combines prepared AIA data with FSI-based estimates.
     The FSI view uses calibrated 174 and 304 Angstrom images for the 171
