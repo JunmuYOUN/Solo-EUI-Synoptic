@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SolO Synoptic · Solar data archive</title>
+  <meta name="description" content="Browse Solar Orbiter EUI/FSI observations, SDO/AIA and FSI synoptic EUV maps, emission measures and DEM-weighted temperatures.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="sun.svg">
+  <script defer src="sun.js"></script>
+  <script defer src="archive.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap">
+      <a class="brand" href="#/"><img alt="" src="sun.svg" width="34" height="34">SolO Synoptic</a>
+      <button id="guide" type="button">Data guide</button>
+      <a class="github" href="https://github.com/JunmuYOUN/Solo-EUI-Synoptic">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <div class="hero wrap">
+      <canvas id="sun" width="1120" height="522" aria-hidden="true"></canvas>
+      <div class="intro">
+        <div class="eyebrow">Solar Orbiter / SDO</div>
+        <h1>Solar data archive</h1>
+        <div id="stats" aria-live="polite">Loading archive…</div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tools">
+      <nav aria-label="Folder path" id="path"></nav>
+      <div class="controls">
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+          <input type="search" placeholder="Search files or YYYYMMDD" aria-label="Search this folder and its subfolders" id="search" disabled>
+        </label>
+        <button id="manifest" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>File list</button>
+      </div>
+    </div>
+    <p class="notice" id="notice" hidden></p>
+    <div id="browser">
+      <table>
+        <thead id="columns"></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" hidden>No matching files. Try a different name or date.</div>
+      <div id="pagination" hidden>
+        <span id="range" aria-live="polite"></span>
+        <button id="prev">Previous</button><button id="next">Next</button>
+      </div>
+    </div>
+    <footer>Solar Orbiter / EUI · SDO / AIA <span>All times in UTC</span></footer>
+  </main>
+  <dialog id="guide-panel" aria-labelledby="guide-title">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2 id="guide-title">Data guide</h2>
+    <p>The archive combines Solar Orbiter and Solar Dynamics Observatory observations. All files use FITS. Use the file list to obtain paths, sizes and SHA-256 checksums for your selection.</p>
+    <h3>EUI observations</h3>
+    <p>Solar Orbiter EUI/FSI Level 1 images at 174 and 304 Å. Filenames record actual observation times. Channel counts differ, and not every exposure has a matching pair. <a href="https://data.observatory.be/science/solo/eui/releases/202606_release_7.0/">EUI data release 7.0</a></p>
+    <h3>Synoptic EUV · v1.2</h3>
+    <p>720 × 360 Carrington cylindrical equal-area maps combine prepared SDO/AIA observations with FSI-based estimates. The FSI contribution uses calibrated 174 and 304 Å for the 171 and 304 Å channels and model predictions for 94, 131, 193, 211 and 335 Å. Intensities are in AIA-equivalent DN/s.</p>
+    <p>Map names denote nominal UTC slots. Use the FITS headers for observation times. Unobserved pixels are NaN. The 304 Å map for 2025-03-30 12:00 UTC is missing.</p>
+    <h3>Thermal products</h3>
+    <p>Emission measure (cm⁻⁵) is integrated over 0.6–1, 1–2, 2–4 and 4–8 MK. The inversion uses log₁₀(T/K) from 5.0 to 7.0 with k = 0.5. The EM maps include the v1.2 band-dependent limb correction.</p>
+    <p>DEM-weighted temperature (MK) uses the ratio of blended first and zeroth DEM moments across all 20 temperature bins. It uses the v1.2 spatial weights without the band-specific EM correction.</p>
+  </dialog>
+</body>
+</html>
