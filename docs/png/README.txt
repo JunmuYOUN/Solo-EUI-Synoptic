@@ -1,7 +1,7 @@
 Solar Orbiter EUI / SDO AIA PNG previews
 =========================================
 
-Each preview corresponds to one file under ../fits/. Keep the folder and
+EUI/ contains previews only. Synoptic FITS are under ../fits/. Keep the folder and
 filename and change .png to .fits to find the source data. Use the FITS
 arrays and headers for scientific measurements.
 

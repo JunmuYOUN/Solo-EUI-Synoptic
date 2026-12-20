@@ -1,14 +1,16 @@
-const keyPattern = /^v1\.2\/(?:(?:AIA_synoptic\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.fits|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T(?:00|11|12|23)[0-9]{7}_V[0-9]{2}\.fits)$/;
-const pngPattern = /^v1\.2\/png\/(?:(?:AIA_synoptic\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.png|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T(?:00|11|12|23)[0-9]{7}_V[0-9]{2}\.png)$/;
+const keyPattern = /^v1\.2\/(?:(?:(?:EUV_synoptic|AIA_synoptic)\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.fits)$/;
+const pngPattern = /^v1\.2\/png\/(?:(?:(?:EUV_synoptic|AIA_synoptic)\/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM\/(?:0\.6-1|1-2|2-4|4-8)MK)\/[0-9]{8}T(?:00|12)\.png|EUI\/(174|304)\/solo_L1_eui-fsi\1-image_[0-9]{8}T(?:00|11|12|23)[0-9]{7}_V[0-9]{2}\.png)$/;
 
 export default {
   async fetch(request, env) {
-    const key = new URL(request.url).pathname.slice(1);
-    const preview = pngPattern.test(key);
-    if (!preview && !keyPattern.test(key)) return new Response("Not found", { status: 404 });
+    const path = new URL(request.url).pathname.slice(1);
+    const preview = pngPattern.test(path);
+    if (!preview && !keyPattern.test(path)) return new Response("Not found", { status: 404 });
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
+    // Public product names are independent of the immutable v1.2 object keys.
+    const key = path.replace("/EUV_synoptic/", "/AIA_synoptic/");
     const headOnly = request.method === "HEAD";
     const range = request.headers.get("Range");
     if (range && !/^bytes=(?:\d+-\d*|-\d+)$/.test(range)) {

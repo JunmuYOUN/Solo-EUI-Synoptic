@@ -6,8 +6,7 @@ from pathlib import Path
 import re
 
 KEY = re.compile(
-    r"(?:AIA_synoptic/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM/(?:0\.6-1|1-2|2-4|4-8)MK)/[0-9]{8}T(?:00|06|12|18)\.fits"
-    r"|EUI/(?P<wave>174|304)/solo_L1_eui-fsi(?P=wave)-image_[0-9]{8}T[0-9]{9}_V[0-9]{2}\.fits"
+    r"(?:EUV_synoptic/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM/(?:0\.6-1|1-2|2-4|4-8)MK)/[0-9]{8}T(?:00|12)\.fits"
 )
 SITE = Path(__file__).resolve().parents[1] / "docs"
 

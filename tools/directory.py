@@ -6,7 +6,7 @@ import sys
 
 SITE = Path(__file__).resolve().parents[1] / "docs"
 LABELS = {
-    "AIA_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
+    "EUV_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
     "EM": "Emission measure, 4 temperature intervals",
     "EUI": "Solar Orbiter EUI/FSI Level 1 observations",
     "Weighted_Temperature": "DEM-weighted temperature (MK)",
@@ -61,6 +61,7 @@ def write_index(folder, entries, published):
 
 
 def build(stats):
+    stats = {k.replace("AIA_synoptic/", "EUV_synoptic/"): v for k, v in stats.items()}
     catalog = json.loads((SITE / "catalog.json").read_text())
     url = json.loads(Path(__file__).with_name("release.json").read_text())["downloadBase"]
     if url and not url.startswith("https://"):
@@ -69,6 +70,8 @@ def build(stats):
     latest = {}
     links = []
     for folder, files in catalog.items():
+        if folder.startswith("EUI/") or any(not f[0].endswith(("T00.fits", "T12.fits")) for f in files):
+            raise ValueError("Non-public FITS product")
         listing = []
         for filename, size, _ in files:
             key = folder + "/" + filename
@@ -83,12 +86,12 @@ def build(stats):
         write_index(folder, listing, url)
         if "/" in folder:
             parent, child = folder.split("/")
-            desc = {"AIA_synoptic": "Synoptic EUV", "EUI": "FSI observations", "EM": "Emission measure"}[parent]
+            desc = {"EUV_synoptic": "Synoptic EUV", "EUI": "FSI observations", "EM": "Emission measure"}[parent]
             if parent != "EM":
                 desc += f", {int(child)} Å"
             folders.setdefault(parent, []).append((child, desc))
             latest[parent] = max(latest.get(parent, ""), latest[folder])
-    folders[""] = list(LABELS.items())
+    folders[""] = [(name, label) for name, label in LABELS.items() if name in latest]
     if url:
         (SITE / "files.txt").write_text("\n".join(links) + "\n", encoding="utf-8", newline="\n")
     for parent, children in folders.items():

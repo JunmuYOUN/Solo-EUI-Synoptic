@@ -1,4 +1,4 @@
-"""Generate the FITS and PNG trees from the same immutable product selection."""
+"""Generate the FITS and PNG trees from the public 12 h selection, including FSI previews only."""
 from pathlib import Path
 from collections import defaultdict
 import csv
@@ -13,7 +13,7 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
         return row(child + "/", child + "/", modified, description=description, icon=icon)
 
     png = json.loads((site / "png/catalog.json").read_text(encoding="utf-8"))
-    if set(catalog) != set(png):
+    if set(png) - set(catalog) != {"EUI/174", "EUI/304"} or not set(catalog) <= set(png):
         raise ValueError("FITS and PNG components differ")
     for component, items in catalog.items():
         if [n[:-5] + ".png" for n, _, _ in items] != [v[0] for v in png[component]]:
@@ -59,7 +59,7 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
                 if parent == "EM":
                     desc = "Emission measure, " + channel[:-2].replace("-", "–") + " MK"
                 else:
-                    desc = ("Synoptic EUV" if parent == "AIA_synoptic" else "FSI observations")
+                    desc = ("Synoptic EUV" if parent == "EUV_synoptic" else "FSI observations")
                     desc += f", {int(channel)} Å"
                 grouped[parent].append(folder_row(kind + "/" + parent, channel, latest[component], desc))
                 latest[parent] = max(latest.get(parent, ""), latest[component])
@@ -70,7 +70,7 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
         else:
             if (root / "files.txt").read_text().splitlines() != links:
                 raise ValueError("Unexpected order or values in the FITS URL list")
-        entries = [folder_row(kind, parent, latest[parent], desc) for parent, desc in labels.items()]
+        entries = [folder_row(kind, parent, latest[parent], desc) for parent, desc in labels.items() if parent in latest]
         resources = [("README.txt", "Data description" if kind == "fits" else "PNG display conventions")]
         if kind == "png":
             resources.append(("scales.csv", "Fixed display ranges for each component"))
