@@ -657,6 +657,14 @@ try {
   if (location.hash) await fromLink();
   else await render();
   mounted = true;
+  // Use the calendar transition for an ordinary home click on this page.
+  // The link still works without scripts, in new tabs and in subdirectories.
+  document.querySelector("#home")?.addEventListener("click", event => {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    $("#overview").open = true;
+    render({date: last, channel: 0, target: event.currentTarget.pathname});
+  });
 } catch (error) {
   console.error(error);
   root.hidden = false;

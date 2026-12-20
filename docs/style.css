@@ -1,5 +1,7 @@
 body { margin: 0; font: 15px/1.45 Arial, sans-serif; color: #444; background: white; }
-h1 { margin: 0; padding: 8px 12px; font-size: 16px; font-weight: normal; background: #383838; color: white; overflow-wrap: anywhere; }
+h1 { margin: 0; font-size: 16px; font-weight: normal; background: #383838; color: white; overflow-wrap: anywhere; }
+#home { display: block; padding: 8px 12px; color: inherit; }
+#home:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 main { padding: 5px 12px; }
 a { color: #006eaa; text-decoration: none; }
 a:hover, a:focus { text-decoration: underline; }
