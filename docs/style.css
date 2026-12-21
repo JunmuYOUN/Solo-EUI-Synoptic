@@ -1,4 +1,4 @@
-body { margin: 0; font: 15px/1.45 Arial, sans-serif; color: #444; background: white; }
+body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; margin: 0; font: 15px/1.45 Arial, sans-serif; color: #444; background: white; }
 .archive-header { display: flex; background: #383838; color: white; }
 .lab-logo { display: flex; align-items: center; padding-left: 6px; }
 .lab-logo img { display: block; }
@@ -6,6 +6,12 @@ body { margin: 0; font: 15px/1.45 Arial, sans-serif; color: #444; background: wh
 #home { display: flex; flex: 1; align-items: center; padding: 8px 12px 8px 6px; color: inherit; overflow-wrap: anywhere; }
 .archive-header a:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 main { padding: 5px 12px; }
+.archive-footer {
+  margin-top: auto; padding: 14px 12px 18px; display: flex; justify-content: center;
+  flex-wrap: wrap; gap: 3px 18px; font-size: 12px; text-align: center; color: #767676;
+}
+.archive-footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #ccc; }
+.archive-footer a:hover, .archive-footer a:focus-visible { color: #444; text-decoration-color: currentColor; }
 a { color: #006eaa; text-decoration: none; }
 a:hover, a:focus { text-decoration: underline; }
 table { width: 100%; border-collapse: collapse; text-align: left; }

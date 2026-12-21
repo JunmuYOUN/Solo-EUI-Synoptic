@@ -44,8 +44,9 @@ def write_index(folder, entries, published):
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f'<title>Index of {label}</title>',
-        f'<link rel="stylesheet" href="{prefix}style.css?v=3">' +
-        ('\n<link rel="stylesheet" href="coverage.css?v=4">\n<link rel="icon" href="folder.svg">' if not folder else ''),
+        f'<link rel="icon" type="image/png" href="{prefix}ssw-lab.png">',
+        f'<link rel="stylesheet" href="{prefix}style.css?v=4">' +
+        ('\n<link rel="stylesheet" href="coverage.css?v=4">' if not folder else ''),
         f'<script defer src="{prefix}archive.js"></script></head>',
         '<body><header class="archive-header">',
         '<a class="lab-logo" href="https://sunspaceweather.khu.ac.kr/" title="Sun and Space Weather Laboratory">',
@@ -60,7 +61,14 @@ def write_index(folder, entries, published):
     lines.append("</tbody></table>")
     if not published:
         lines.append("<p>File listing only. FITS downloads are being prepared.</p>")
-    lines.append("</main></body></html>")
+    lines.extend([
+        '</main><footer class="archive-footer">',
+        '<a href="https://doi.org/10.1051/0004-6361/202452304" '
+        'title="Can we properly determine differential emission measures from Solar Orbiter/EUI/FSI with deep learning?">'
+        'Youn et al. (2025), A&amp;A, 695, A125</a>',
+        '<span>Developed by Junmu Youn &middot; <a href="mailto:jmyoun@khu.ac.kr">jmyoun@khu.ac.kr</a></span>',
+        '</footer></body></html>',
+    ])
     (directory / "index.html").write_text("\n".join(lines) + "\n",encoding="utf-8",newline="\n")
 
 
