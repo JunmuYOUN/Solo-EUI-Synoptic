@@ -1,7 +1,10 @@
 body { margin: 0; font: 15px/1.45 Arial, sans-serif; color: #444; background: white; }
-h1 { margin: 0; font-size: 16px; font-weight: normal; background: #383838; color: white; overflow-wrap: anywhere; }
-#home { display: block; padding: 8px 12px; color: inherit; }
-#home:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+.archive-header { display: flex; background: #383838; color: white; }
+.lab-logo { display: flex; align-items: center; padding-left: 6px; }
+.lab-logo img { display: block; }
+.archive-header h1 { display: flex; flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: normal; }
+#home { display: flex; flex: 1; align-items: center; padding: 8px 12px 8px 6px; color: inherit; overflow-wrap: anywhere; }
+.archive-header a:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 main { padding: 5px 12px; }
 a { color: #006eaa; text-decoration: none; }
 a:hover, a:focus { text-decoration: underline; }
@@ -20,6 +23,8 @@ button { border: none; color: inherit; background: transparent; padding: 0; font
 button:hover { text-decoration: underline; }
 p { font-size: 14px; margin: 10px 0; }
 @media (max-width: 760px) {
+  .lab-logo { padding-left: 4px; }
+  .lab-logo img { width: 52px; height: 52px; }
   td:nth-child(3), th:nth-child(3), td:nth-child(5), th:nth-child(5) { display: none; }
   td:nth-child(2) { width: auto; }
   td:nth-child(4) { width: 5em; }

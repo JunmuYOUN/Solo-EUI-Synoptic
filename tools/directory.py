@@ -44,10 +44,14 @@ def write_index(folder, entries, published):
         '<!doctype html><html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f'<title>Index of {label}</title>',
-        f'<link rel="stylesheet" href="{prefix}style.css?v=2">' +
+        f'<link rel="stylesheet" href="{prefix}style.css?v=3">' +
         ('\n<link rel="stylesheet" href="coverage.css?v=4">\n<link rel="icon" href="folder.svg">' if not folder else ''),
         f'<script defer src="{prefix}archive.js"></script></head>',
-        f'<body><h1><a id="home" href="{prefix or "./"}" title="Archive home">{label}</a></h1><main>{strip}<table>',
+        '<body><header class="archive-header">',
+        '<a class="lab-logo" href="https://sunspaceweather.khu.ac.kr/" title="Sun and Space Weather Laboratory">',
+        f'<img src="{prefix}ssw-lab.png" width="60" height="60" alt="Sun and Space Weather Laboratory, Kyung Hee University"></a>',
+        f'<h1><a id="home" href="{prefix or "./"}" title="Archive home">{label}</a></h1>',
+        f'</header><main>{strip}<table>',
         f'<thead><tr><th></th>{headings}</tr></thead><tbody>',
     ]
     if folder:
