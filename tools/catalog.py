@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 KEY = re.compile(
-    r"(?:EUV_synoptic/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM/(?:0\.6-1|1-2|2-4|4-8)MK)/[0-9]{8}T(?:00|12)\.fits"
+    r"(?:EUV_synoptic/(?:094|131|171|193|211|304|335)|Weighted_Temperature|EM_total|Temperature_Width|Chi_squared|EM/(?:0\.6-1|1-2|2-4|4-8)MK)/[0-9]{8}T(?:00|12)\.fits"
 )
 SITE = Path(__file__).resolve().parents[1] / "docs"
 

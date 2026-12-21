@@ -49,7 +49,9 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
                         raise ValueError(key)
                 else:
                     modified = entry[3]
-                link = base + key
+                # Original FSI previews stay at the v1.2 location.
+                prefix = base.replace("/v1.4/png/", "/v1.2/png/") if component.startswith("EUI/") else base
+                link = prefix + key
                 links.append(link)
                 rows.append(row(name, link, modified, size))
                 latest[component] = max(latest.get(component, ""), modified)
@@ -81,5 +83,9 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
             entries.append(row(filename, filename, size=size, description=desc))
         write_index(kind, entries, True)
         label = "FITS data" if kind == "fits" else "Fixed-scale PNG previews"
-        top.append(folder_row("", kind, max(latest.values()), f"{label} · {len(links):,} files"))
+        count = sum(len(rows) for name, rows in inventory.items() if not name.startswith("EUI/"))
+        text = f"{label} · v1.4 · 00 and 12 UTC · {count:,} maps"
+        if kind == "png":
+            text += " + archived FSI previews"
+        top.append(folder_row("", kind, max(latest.values()), text))
     write_index("", top, True)

@@ -1,7 +1,7 @@
 Solar Orbiter EUI / SDO AIA PNG previews
 =========================================
 
-EUI/ contains previews only. Synoptic FITS are under ../fits/. Keep the folder and
+The v1.4 previews cover 00 and 12 UTC. EUI/ retains the v1.2 FSI previews. Synoptic FITS are under ../fits/. Keep the folder and
 filename and change .png to .fits to find the source data. Use the FITS
 arrays and headers for scientific measurements.
 
@@ -24,9 +24,12 @@ EUV
     use 0.1 in the denominator and 0.15 for the lower clipping limit.
     The 304 channel subtracts log2(10) after clipping to [8, 200].
 
-EM and weighted temperature
-    The four EM bands use log10 of EM in cm^-5. Weighted temperatures
-    are linear in MK. These five products use the Turbo palette.
+Thermal products
+    The four band maps and total EM use log10 of EM in cm^-5.
+    Mean temperature and temperature width use linear MK. Chi_squared
+    uses a linear display from 0 to 20. Values above 20 remain in the
+    source FITS. These thermal maps use Turbo. See ../fits/README.txt
+    for definitions and limitations of the fit statistic.
 
 Geometry
     Synoptic maps span 0 to 360 degrees in Carrington longitude.

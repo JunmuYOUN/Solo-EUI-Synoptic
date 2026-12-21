@@ -8,8 +8,11 @@ SITE = Path(__file__).resolve().parents[1] / "docs"
 LABELS = {
     "EUV_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
     "EM": "Emission measure, 4 temperature intervals",
-    "EUI": "Solar Orbiter EUI/FSI Level 1 observations",
-    "Weighted_Temperature": "DEM-weighted temperature (MK)",
+    "EUI": "Archived FSI previews from v1.2",
+    "EM_total": "Total line-of-sight emission measure, 0.1–10 MK",
+    "Weighted_Temperature": "DEM-weighted mean temperature (MK)",
+    "Temperature_Width": "DEM-weighted temperature standard deviation (MK)",
+    "Chi_squared": "χ² of the six-channel DEM fit, blended across views",
 }
 HEADINGS = ["Name", "Last modified (UTC)", "Size", "Description"]
 
