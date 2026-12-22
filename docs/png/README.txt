@@ -31,6 +31,16 @@ Thermal products
     source FITS. These thermal maps use Turbo. See ../fits/README.txt
     for definitions and limitations of the fit statistic.
 
+Instrument outlines
+    Cyan marks AIA and pink marks FSI. Each region has a one-pixel
+    outline on its own side. In areas observed by both instruments,
+    the outline follows the larger v1.4 blending weight. Ties go to
+    AIA. For EUV, the comparison uses the valid inputs in that channel.
+    For thermal products it uses the weights applied before deriving
+    the displayed quantity. Both views may contribute within an outline.
+    These lines appear only in the PNG previews. Archived single-camera
+    EUI images retain their original presentation.
+
 Geometry
     Synoptic maps span 0 to 360 degrees in Carrington longitude.
     The vertical coordinate is proportional to the sine of latitude.
