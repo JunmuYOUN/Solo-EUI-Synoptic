@@ -9,7 +9,8 @@ if (body.querySelector('a[href$=".png"]') && window.HTMLDialogElement?.prototype
   css.href = new URL("preview.css", document.currentScript.src);
   document.head.append(css);
   const viewer = document.createElement("script");
-  viewer.src = new URL("preview.js", document.currentScript.src);
+  const script = new URL(document.currentScript.src);
+  viewer.src = new URL("preview.js" + script.search, script);
   document.head.append(viewer);
 }
 

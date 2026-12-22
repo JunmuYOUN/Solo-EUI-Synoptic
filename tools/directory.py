@@ -8,7 +8,7 @@ SITE = Path(__file__).resolve().parents[1] / "docs"
 LABELS = {
     "EUV_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
     "EM": "Emission measure, 4 temperature intervals and total (0.1–10 MK)",
-    "EUI": "Archived FSI previews from v1.2",
+    "EUI": "FSI 174 and 304 Å, corrected for flat field and exposure time",
     "Weighted_Temperature": "DEM-weighted mean temperature (MK)",
     "Temperature_Width": "DEM-weighted temperature standard deviation (MK)",
     "Chi_squared": "χ² of the six-channel DEM fit, blended across views",
@@ -38,6 +38,7 @@ def write_index(folder, entries, published, *, em_total_date=None):
     directory.mkdir(exist_ok=True, parents=True)
     prefix = "../" * len(Path(folder).parts)
     label = "/Solo-EUI-Synoptic/" + (folder + "/" if folder else "")
+    revision = "?flat=20261222" if folder.startswith("png/EUI/") else ""
     strip = ""
     if not folder:
         strip = "\n" + Path(__file__).with_name("coverage.html").read_text(encoding="utf-8")
@@ -49,7 +50,7 @@ def write_index(folder, entries, published, *, em_total_date=None):
         f'<link rel="icon" type="image/png" href="{prefix}ssw-lab.png">',
         f'<link rel="stylesheet" href="{prefix}style.css?v=4">' +
         ('\n<link rel="stylesheet" href="coverage.css?v=4">' if not folder else ''),
-        f'<script defer src="{prefix}archive.js"></script></head>',
+        f'<script defer src="{prefix}archive.js{revision}"></script></head>',
         '<body><header class="archive-header">',
         '<a class="lab-logo" href="https://sunspaceweather.khu.ac.kr/" title="Sun and Space Weather Laboratory">',
         f'<img src="{prefix}ssw-lab.png" width="60" height="60" alt="Sun and Space Weather Laboratory, Kyung Hee University"></a>',

@@ -2,6 +2,7 @@
 (() => {
   const table = document.querySelector("tbody");
   const selector = 'a[href$=".png"]';
+  const flatRevision = new URL(document.currentScript.src).searchParams.get("flat");
   const dialog = document.createElement("dialog");
   dialog.id = "png-preview";
   dialog.setAttribute("aria-labelledby", "png-title");
@@ -54,7 +55,11 @@
     const controller = new AbortController();
     request = controller;
     get("#png-title").textContent = name;
-    get("#png-open").href = link.href;
+    const source = new URL(link.href);
+    if (flatRevision && source.pathname.includes("/png/EUI/")) {
+      source.searchParams.set("flat", flatRevision);
+    }
+    get("#png-open").href = source.href;
     get("#png-position").textContent = (i + 1) + " / " + links.length;
     prev.disabled = i === 0;
     next.disabled = i === links.length - 1;
@@ -64,7 +69,7 @@
     if (!dialog.open) dialog.showModal();
     if (location.hash !== hashFor(link)) history.replaceState(history.state, "", hashFor(link));
     try {
-      const response = await fetch(link.href, {signal: controller.signal});
+      const response = await fetch(source.href, {signal: controller.signal});
       if (!response.ok || response.headers.get("Content-Type")?.split(";")[0] !== "image/png") {
         throw new Error("Invalid image response");
       }

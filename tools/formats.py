@@ -49,7 +49,7 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
                         raise ValueError(key)
                 else:
                     modified = entry[3]
-                # Original FSI previews stay at the v1.2 location.
+                # The corrected FSI previews retain their public v1.2 URLs.
                 prefix = base.replace("/v1.4/png/", "/v1.2/png/") if component.startswith("EUI/") else base
                 link = prefix + key
                 links.append(link)
@@ -61,7 +61,7 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
                 if parent == "EM":
                     desc = "Emission measure, " + channel[:-2].replace("-", "–") + " MK"
                 else:
-                    desc = ("Synoptic EUV" if parent == "EUV_synoptic" else "FSI observations")
+                    desc = ("Synoptic EUV" if parent == "EUV_synoptic" else "Flat-field and exposure-corrected FSI")
                     desc += f", {int(channel)} Å"
                 grouped[parent].append(folder_row(kind + "/" + parent, channel, latest[component], desc))
                 latest[parent] = max(latest.get(parent, ""), latest[component])
@@ -90,6 +90,6 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
         count = sum(len(rows) for name, rows in inventory.items() if not name.startswith("EUI/"))
         text = f"{label} · v1.4 · 00 and 12 UTC · {count:,} maps"
         if kind == "png":
-            text += " + archived FSI previews"
+            text += f" + {len(links) - count:,} flat-corrected FSI previews"
         top.append(folder_row("", kind, max(latest.values()), text))
     write_index("", top, True)
