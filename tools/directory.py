@@ -7,9 +7,8 @@ import sys
 SITE = Path(__file__).resolve().parents[1] / "docs"
 LABELS = {
     "EUV_synoptic": "AIA and FSI synoptic EUV maps, 7 wavelengths",
-    "EM": "Emission measure, 4 temperature intervals",
+    "EM": "Emission measure, 4 temperature intervals and total (0.1–10 MK)",
     "EUI": "Archived FSI previews from v1.2",
-    "EM_total": "Total line-of-sight emission measure, 0.1–10 MK",
     "Weighted_Temperature": "DEM-weighted mean temperature (MK)",
     "Temperature_Width": "DEM-weighted temperature standard deviation (MK)",
     "Chi_squared": "χ² of the six-channel DEM fit, blended across views",
@@ -34,7 +33,7 @@ def row(name, href, date="", size=0, description="", icon="", parent=False):
             f'<td data-bytes="{size}">{size_text(size)}</td><td>{escape(description)}</td></tr>')
 
 
-def write_index(folder, entries, published):
+def write_index(folder, entries, published, *, em_total_date=None):
     directory = SITE / folder
     directory.mkdir(exist_ok=True, parents=True)
     prefix = "../" * len(Path(folder).parts)
@@ -59,8 +58,14 @@ def write_index(folder, entries, published):
         f'<thead><tr><th></th>{headings}</tr></thead><tbody>',
     ]
     if folder:
-        lines.append(row("Parent Directory", "../", icon="↰", parent=True))
+        # EM_total is grouped under EM in the browser but keeps its published URL.
+        parent = "../EM/" if Path(folder).name == "EM_total" else "../"
+        lines.append(row("Parent Directory", parent, icon="↰", parent=True))
     lines.extend(entries)
+    if em_total_date:
+        icon = f'<img src="{prefix}folder.svg" width="18" height="16" alt="">'
+        lines.append(row("EM_total/", "../EM_total/", em_total_date,
+                         description="Total line-of-sight emission measure, 0.1–10 MK", icon=icon))
     lines.append("</tbody></table>")
     if not published:
         lines.append("<p>File listing only. FITS downloads are being prepared.</p>")
@@ -106,6 +111,9 @@ def build(stats):
                 desc += f", {int(child)} Å"
             folders.setdefault(parent, []).append((child, desc))
             latest[parent] = max(latest.get(parent, ""), latest[folder])
+    if "EM_total" in latest:
+        latest["EM"] = max(latest.get("EM", ""), latest["EM_total"])
+        folders.setdefault("EM", [])
     folders[""] = [(name, label) for name, label in LABELS.items() if name in latest]
     if url:
         (SITE / "files.txt").write_text("\n".join(links) + "\n", encoding="utf-8", newline="\n")
@@ -122,7 +130,7 @@ def build(stats):
                 resources.append(("files.txt", "Direct FITS download URLs"))
             for name, desc in resources:
                 entries.append(row(name, name, size=(SITE / name).stat().st_size, description=desc))
-        write_index(parent, entries, url)
+        write_index(parent, entries, url, em_total_date=latest.get("EM_total") if parent == "EM" else None)
 
     # Preserve legacy FITS URLs while keeping only the two format roots on the landing page.
     if url and (SITE / "png/catalog.json").is_file():

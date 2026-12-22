@@ -65,8 +65,12 @@ def build_formats(site, catalog, stats, url, labels, row, write_index):
                     desc += f", {int(channel)} Å"
                 grouped[parent].append(folder_row(kind + "/" + parent, channel, latest[component], desc))
                 latest[parent] = max(latest.get(parent, ""), latest[component])
+        if "EM_total" in latest:
+            latest["EM"] = max(latest.get("EM", ""), latest["EM_total"])
+            grouped.setdefault("EM", [])
         for parent, rows in grouped.items():
-            write_index(kind + "/" + parent, rows, True)
+            write_index(kind + "/" + parent, rows, True,
+                        em_total_date=latest.get("EM_total") if parent == "EM" else None)
         if kind == "png":
             (root / "files.txt").write_text("\n".join(links) + "\n", encoding="utf-8", newline="\n")
         else:
